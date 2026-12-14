@@ -18,6 +18,9 @@
 <section class="panel"><h2>Materials list</h2><div id="teacher-materials"></div></section>
 <section class="panel"><h2>Share updates with students</h2><p>Keep the Student and Teacher HTML files in the same folder on the same web host. After editing, download the updated Teacher HTML and replace the published <strong>Physics_Studio_Teacher.html</strong>. Open Student pages check for it every five seconds. This editor manages browser-local drafts and exports. Visitors cannot publish their edits to your hosting account from this page.</p>
 <button id="export-teacher" class="primary" type="button">Download updated Teacher HTML</button></section>
+<section class="panel"><h2>Student feedback</h2><p>Sign in with the Google account you set as the owner in Firestore rules, then download all feedback as a spreadsheet (opens in Excel).</p>
+<div class="actions"><button id="fb-signin" type="button">Sign in with Google</button><button id="fb-download" class="primary" type="button" disabled>Download feedback (Excel)</button></div>
+<p id="fb-status" role="status"></p></section>
 </main>
 <script id="published-resources" type="application/json">{"schema":1,"updated":0,"items":[]}</script>
 <script>const RESOURCE_KEY='mg-studio-resources-v1';
@@ -142,7 +145,7 @@ document.querySelector('#export-teacher').onclick=()=>{
   const clone=document.documentElement.cloneNode(true);
   clone.querySelector('#published-resources').textContent=JSON.stringify(bundle).replace(/</g,'\\u003c');
   clone.querySelector('#teacher-materials').replaceChildren();
-  clone.querySelector('#teacher-status').textContent='';
+  clone.querySelector('#teacher-status').textContent='';clone.querySelector('#fb-status').textContent='';
   const blob=new Blob(['<!doctype html>\n'+clone.outerHTML],{type:'text/html;charset=utf-8'});
   const download=document.createElement('a');
   download.href=URL.createObjectURL(blob);
@@ -150,6 +153,57 @@ document.querySelector('#export-teacher').onclick=()=>{
   download.click();
   setTimeout(()=>URL.revokeObjectURL(download.href),20000);
 };
+
+/* ---- Student feedback download ---- */
+const FIREBASE_CONFIG={apiKey:'...',authDomain:'...firebaseapp.com',projectId:'...',appId:'...'};
+let fbLib=null;
+function fbLoad(){
+  if(!fbLib){
+    const base='https://www.gstatic.com/firebasejs/10.12.2/';
+    fbLib=Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]).then(([app,auth,fs])=>{
+      const a=app.initializeApp(FIREBASE_CONFIG);return {auth,fs,authI:auth.getAuth(a),db:fs.getFirestore(a)};
+    }).catch(e=>{fbLib=null;throw e;});
+  }
+  return fbLib;
+}
+function csvCell(v){
+  let t=v==null?'':String(v);
+  if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+}
+(function(){
+  const signin=document.querySelector('#fb-signin'),download=document.querySelector('#fb-download'),st=document.querySelector('#fb-status');
+  let lib=null,user=null;
+  fbLoad().then(l=>{
+    lib=l;
+    l.auth.onAuthStateChanged(l.authI,u=>{
+      user=u;download.disabled=!u;
+      signin.textContent=u?'Sign out ('+(u.email||'account')+')':'Sign in with Google';
+    });
+  }).catch(()=>{st.textContent='Could not load Firebase. Check your internet connection.';});
+  signin.onclick=async()=>{
+    if(!lib)return;
+    try{if(user)await lib.auth.signOut(lib.authI);else await lib.auth.signInWithPopup(lib.authI,new lib.auth.GoogleAuthProvider());}
+    catch(e){st.textContent='Sign-in failed: '+(e.code||e.message);}
+  };
+  download.onclick=async()=>{
+    if(!lib||!user)return;
+    download.disabled=true;st.textContent='Loading feedback…';
+    try{
+      const {fs,db}=lib;
+      const snap=await fs.getDocs(fs.query(fs.collection(db,'feedback'),fs.orderBy('createdAt','desc'),fs.limit(2000)));
+      const rows=[['Date','Name','Email','Topic','Rating','Message']];
+      snap.forEach(d=>{const x=d.data();rows.push([x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toLocaleString():(x.sent||''),x.name,x.email,x.topic,x.rating,x.message]);});
+      const csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+      a.download='student-feedback-'+new Date().toISOString().slice(0,10)+'.csv';
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+      st.textContent=(rows.length-1)+' feedback messages downloaded.';
+    }catch(e){st.textContent='Could not load feedback: '+(e.code||e.message)+'. Make sure you signed in with the owner email.';}
+    finally{download.disabled=!user;}
+  };
+})();
 updateFields();
 renderTeacher();
 </script></body></html>
