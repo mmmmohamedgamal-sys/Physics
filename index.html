@@ -359,7 +359,7 @@ function initAccountSync(){
     auth.onAuthStateChanged(authI,async u=>{
       user=u;clearInterval(timer);
       if(!u){btn.textContent='Sign in';btn.onclick=()=>auth.signInWithPopup(authI,new auth.GoogleAuthProvider()).catch(()=>{});return;}
-      btn.textContent='Sign out ('+(u.displayName||u.email||'account').split(' ')[0]+')';
+      btn.textContent='Sign out';btn.title='Signed in as '+(u.displayName||u.email||'account');
       btn.onclick=async()=>{await push();auth.signOut(authI);};
       try{
         const snap=await fs.getDoc(fs.doc(db,'progress',u.uid));
