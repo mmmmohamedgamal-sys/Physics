@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Materials | Mohamed Gamal Physics Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0a121c;--panel:#101e2d;--line:#3d5060;--accent:#d6fc76;--text:#f3f5ed;--muted:#bac9d1}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main,header>div{max-width:920px;margin:auto;padding:1.25rem}header{border-bottom:1px solid var(--line)}header>div,.actions{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}a{color:var(--accent)}h1,h2{line-height:1.15}h1{font-size:clamp(2.2rem,6vw,3.7rem);margin:.7rem 0}h2{margin-top:0}.intro,small,#teacher-status{color:var(--muted)}.panel{background:var(--panel);padding:1.2rem;border:1px solid var(--line);border-radius:12px;margin-top:1rem}.fields{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.field-wide{grid-column:1/-1}label{display:block;font-weight:650;margin-bottom:.25rem}input,select,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:.55rem .7rem;color:var(--text);background:var(--bg)}input,select{width:100%}button{cursor:pointer;min-height:44px}button.primary{background:var(--accent);color:#172419;font-weight:750}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}.actions{justify-content:flex-start;margin-top:1rem}article{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.65rem 0;overflow-wrap:anywhere}article button{margin-left:.4rem}small{display:block}@media(max-width:520px){.fields{grid-template-columns:1fr}article{display:block}article button{margin:.4rem .4rem 0 0}}
+</style></head><body>
+<header><div><strong>Mohamed Gamal · Physics Studio</strong><a href="index.html">Open Student page</a></div></header>
+<main><h1>Teacher materials</h1><p class="intro">Add YouTube videos, PDF handouts, or study links to the Student page.</p>
+<section class="panel"><h2>Add or edit a resource</h2>
+<form id="material-form"><div class="fields">
+<div class="field-wide"><label for="title">Title</label><input id="title" name="title" required maxlength="160"></div>
+<div><label for="kind">Material type</label><select id="kind" name="kind"><option value="youtube">YouTube</option><option value="pdf">PDF</option><option value="link">Study link</option></select></div>
+<div><label for="theme">Theme</label><select id="theme" name="theme"><option value="">All themes</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+<div class="field-wide"><label for="url">Link</label><input id="url" name="url" type="url"></div>
+<div id="pdf-file-row" class="field-wide" hidden><label for="file">Or embed a PDF file</label><input id="file" name="file" type="file" accept="application/pdf,.pdf"></div>
+</div><div class="actions"><button class="primary" id="submit-material" type="submit">Add material</button><button id="cancel-edit" type="button">Clear form</button></div></form>
+<p id="teacher-status" role="status"></p></section>
+<section class="panel"><h2>Materials list</h2><div id="teacher-materials"></div></section>
+<section class="panel"><h2>Share updates with students</h2><p>Keep the Student and Teacher HTML files in the same folder on the same web host. After editing, download the updated Teacher HTML and replace the published <strong>Physics_Studio_Teacher.html</strong>. Open Student pages check for it every five seconds. This editor manages browser-local drafts and exports. Visitors cannot publish their edits to your hosting account from this page.</p>
+<button id="export-teacher" class="primary" type="button">Download updated Teacher HTML</button></section>
+</main>
+<script id="published-resources" type="application/json">{"schema":1,"updated":0,"items":[]}</script>
+<script>const RESOURCE_KEY='mg-studio-resources-v1';
+function resourceURL(value,kind){
+  if(kind==='pdf' && /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
+  try{
+    const url=new URL(value);
+    if(!['https:','http:'].includes(url.protocol)) return null;
+    if(kind==='youtube' && !['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(url.hostname)) return null;
+    return url.href;
+  }catch{return null;}
+}
+function readResourceBundle(raw){
+  try{
+    const b=JSON.parse(raw);
+    if(b.schema!==1||!Number.isFinite(b.updated)||!Array.isArray(b.items)) return null;
+    return {schema:1,updated:b.updated,items:b.items.filter(item=>item&&typeof item.id==='string'&&typeof item.title==='string'&&item.title.trim()&&typeof item.url==='string'&&['pdf','link','youtube'].includes(item.kind)&&resourceURL(item.url,item.kind)).map(item=>({...item,theme:/^[A-E]$/.test(item.theme)?item.theme:''}))};
+  }catch{return null;}
+}
+function readLocalBundle(){
+  try{return readResourceBundle(localStorage.getItem(RESOURCE_KEY));}catch{return null;}
+}
+const embedded=readResourceBundle(document.querySelector('#published-resources').textContent);
+let bundle=embedded;
+const local=readLocalBundle();
+if(local&&local.updated>embedded.updated)bundle=local;
+const form=document.querySelector('#material-form');
+const kind=form.elements.kind;
+const url=form.elements.url;
+const file=form.elements.file;
+const picker=document.querySelector('#pdf-file-row');
+const list=document.querySelector('#teacher-materials');
+const status=document.querySelector('#teacher-status');
+let editing=null;
+function updateFields(){
+  picker.hidden=kind.value!=='pdf';
+  file.disabled=picker.hidden;
+  url.placeholder=kind.value==='youtube'?'https://www.youtube.com/...':'https://...';
+}
+function renderTeacher(){
+  list.replaceChildren();
+  if(!bundle.items.length)list.textContent='No materials added yet.';
+  for(const item of bundle.items){
+    const row=document.createElement('article');
+    const label=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=item.title;
+    const meta=document.createElement('small');
+    meta.textContent=(item.theme?'Theme '+item.theme+' · ':'')+item.kind.toUpperCase();
+    label.append(title,meta);
+    const actions=document.createElement('div');
+    for(const [text,action] of [['Edit','edit'],['Remove','remove']]){
+      const button=document.createElement('button');
+      button.type='button';button.textContent=text;
+      button.addEventListener('click',()=>{
+        if(action==='edit'){
+          editing=item.id;form.elements.title.value=item.title;kind.value=item.kind;form.elements.theme.value=item.theme;
+          url.value=item.url.startsWith('data:')?'':item.url;
+          file.value='';document.querySelector('#submit-material').textContent='Save changes';
+          updateFields();form.elements.title.focus();
+        }else if(confirm('Remove “'+item.title+'” from the materials list?')){
+          if(editing===item.id)resetForm();
+          commit(bundle.items.filter(x=>x.id!==item.id));
+        }
+      });
+      actions.append(button);
+    }
+    row.append(label,actions);list.append(row);
+  }
+}
+let syncChannel;
+try{syncChannel=new BroadcastChannel(RESOURCE_KEY);}catch{}
+function commit(items){
+  bundle={schema:1,updated:Math.max(Date.now(),bundle.updated+1),items};
+  let stored=false;
+  try{localStorage.setItem(RESOURCE_KEY,JSON.stringify(bundle));stored=true;}catch{}
+  if(syncChannel)syncChannel.postMessage(bundle);
+  renderTeacher();
+  status.textContent=stored?'Saved in this browser. Download and publish this Teacher HTML to update students on other devices.':'Updated in memory. Download the Teacher HTML before closing to keep these changes.';
+}
+function resetForm(){
+  editing=null;
+  form.reset();
+  document.querySelector('#submit-material').textContent='Add material';
+  updateFields();
+}
+function readPDF(selected){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('The PDF could not be read.'));
+    reader.onload=()=>resolve('data:application/pdf;base64,'+String(reader.result).split(',')[1]);
+    reader.readAsDataURL(selected);
+  });
+}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const submit=document.querySelector('#submit-material');
+  submit.disabled=true;
+  try{
+    const prior=bundle.items.find(x=>x.id===editing);
+    let value=url.value.trim();
+    if(kind.value==='pdf' && file.files[0]){
+      const selected=file.files[0];
+      const signature=await selected.slice(0,5).text();
+      if(signature!=='%PDF-')throw Error('Select a valid PDF file.');
+      value=await readPDF(selected);
+    }
+    if(!value && prior?.kind==='pdf' && kind.value==='pdf')value=prior.url;
+    const validated=resourceURL(value,kind.value);
+    if(!validated)throw Error(kind.value==='youtube'?'Enter a valid YouTube link.':'Enter an HTTP(S) link or choose a PDF where applicable.');
+    const title=form.elements.title.value.trim();
+    if(!title)throw Error('Enter a title.');
+    const item={id:editing||crypto.randomUUID?.()||Date.now()+'-'+Math.random(),title,kind:kind.value,theme:form.elements.theme.value,url:validated};
+    commit(editing?bundle.items.map(x=>x.id===editing?item:x):[...bundle.items,item]);
+    resetForm();
+  }catch(error){status.textContent=error.message;}
+  finally{submit.disabled=false;}
+});
+document.querySelector('#cancel-edit').onclick=resetForm;
+kind.addEventListener('change',updateFields);
+document.querySelector('#export-teacher').onclick=()=>{
+  const clone=document.documentElement.cloneNode(true);
+  clone.querySelector('#published-resources').textContent=JSON.stringify(bundle).replace(/</g,'\\u003c');
+  clone.querySelector('#teacher-materials').replaceChildren();
+  clone.querySelector('#teacher-status').textContent='';
+  const blob=new Blob(['<!doctype html>\n'+clone.outerHTML],{type:'text/html;charset=utf-8'});
+  const download=document.createElement('a');
+  download.href=URL.createObjectURL(blob);
+  download.download='Physics_Studio_Teacher.html';
+  download.click();
+  setTimeout(()=>URL.revokeObjectURL(download.href),20000);
+};
+updateFields();
+renderTeacher();
+</script></body></html>

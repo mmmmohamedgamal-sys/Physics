@@ -256,7 +256,7 @@ setInterval(()=>{if(!document.hidden&&location.hash==='#youtube')refreshMaterial
 const FEEDBACK_ENDPOINT='';
 // Firebase: paste your web-app config object from Firebase Console > Project settings > Your apps. Leave null to disable.
 // Example: const FIREBASE_CONFIG={apiKey:'...',authDomain:'...firebaseapp.com',projectId:'...',appId:'...'};
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyCng59ufqVcTQN-Mvbgv3_j6zfP0B1u714",authDomain:"mrgamalise.firebaseapp.com",projectId:"mrgamalise",storageBucket:"mrgamalise.firebasestorage.app",messagingSenderId:"12264682746",appId:"1:12264682746:web:70c2608a133a43f6e80543"};
 let fbPromise=null;
 function loadFirebase(){
   if(!FIREBASE_CONFIG)return Promise.reject(Error('Firebase is not configured'));
