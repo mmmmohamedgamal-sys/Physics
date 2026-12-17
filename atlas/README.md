@@ -25,8 +25,10 @@ no build step and nothing to run.
 real cut, not a hidden one: `tools/make_free.py` filters the data arrays, so
 Themes B–E, A.4 and A.5 — their notes, labs, questions and flashcards — are
 **not in that file at all**. Counts, the syllabus sidebar and the question bank
-all recompute from what is left (3 subtopics, 3 labs, 17 questions, 8
-flashcards), and the hero text points readers to you for the full Atlas.
+all recompute from what is left (3 subtopics, 3 labs, 17 questions, 1 Paper 1B
+set, 8 flashcards), and the hero text points readers to you for the full Atlas.
+The script also rewrites the copy and the page title, so re-running it
+reproduces exactly what is published — no hand edits afterwards.
 
 To rebuild it after updating the Student Edition:
 

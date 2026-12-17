@@ -19,7 +19,7 @@ PLAN = {
     'm2': 'topic', 'p2': 'topic',                                  # Theme A questions
     'f2': 'empty', 'g2': 'empty', '$2': 'empty', 'v2': 'empty',
     'y2': 'empty', 'x2': 'empty', 'b2': 'empty', 'w2': 'empty',    # themes B-E questions
-    'k2': 'empty',         # Paper 1B sets (all sit outside Theme A)
+    'k2': 'topic',         # Paper 1B data-skills sets
 }
 
 
@@ -102,8 +102,83 @@ def run(src, dest):
     return before, len(s), report
 
 
+
+# --- flashcards: built by a factory call, ke(id, topicId, ...) -------------
+
+def filter_flashcards(s):
+    m = re.search(r'\bpl=\[', s)
+    if not m:
+        raise SystemExit('flashcard array (pl) not found')
+    i = s.index('[', m.start())
+    j = match_bracket(s, i)
+    body = s[i+1:j]
+
+    els, depth, start, k = [], 0, 0, 0
+    while k < len(body):
+        c = body[k]
+        if c in '"\'`':
+            q = c; k += 1
+            while k < len(body):
+                if body[k] == '\\': k += 2; continue
+                if body[k] == q: break
+                k += 1
+        elif c in '[{(': depth += 1
+        elif c in ']})': depth -= 1
+        elif c == ',' and depth == 0:
+            els.append(body[start:k]); start = k + 1
+        k += 1
+    els.append(body[start:])
+
+    keep = [e.strip() for e in els
+            if (lambda mm: mm and mm.group(1) in KEEP_SUBTOPICS)(
+                re.match(r'\s*ke\("[^"]*","([^"]+)"', e))]
+    return s[:i] + '[' + ','.join(keep) + ']' + s[j+1:], len(keep), len(els)
+
+
+# --- copy written for the full course, rewritten for the sample -----------
+
+COPY = [
+    ('"25 Labs"', '"3 Labs"'),
+    ('"Browse All 25 Interactive Labs"', '"Browse the Sample Labs"'),
+    ('n.jsx("h2",{children:"Five Themes of IB Physics (2025)"})',
+     'n.jsx("h2",{children:"Theme A \u2014 Space, Time and Motion"})'),
+    ('"Every single subtopic has its own live HTML5 lab \u2014 plus a Paper 1B error-bar & max/min gradient workbench."',
+     '"Each subtopic in this sample has its own live HTML5 lab. The full Atlas has one for all 24."'),
+    ('heroLead:"A complete, shareable study atlas for both Standard Level and Higher Level. '
+     'Every subtopic from A.1 to E.5 opens with a fun historical story, continues with '
+     'handwritten-style IB notes, ATL & ATT profiles, real-time interactive simulations, '
+     'an annotated 2025 Data Booklet, and practice across Papers 1A, 1B, and 2."',
+     'heroLead:"A free sample of the IB Physics Atlas \u2014 the first three subtopics of '
+     'Theme A, open to everyone. Each one opens with a historical story, continues with '
+     'handwritten-style IB notes, ATL & ATT profiles, a real-time interactive lab, the '
+     'annotated 2025 Data Booklet, and exam-style practice. The complete Atlas covers all 24 '
+     'subtopics from A.1 to E.5; ask Mr. Gamal for access."'),
+    ('const F=" (Student Edition)";document.title=`${e.siteTitle}${F} | ${e.teacherName} \u00b7 ${e.schoolName}`',
+     'const F=" \u2014 Free Sample (Theme A)";document.title=`${e.siteTitle}${F} | ${e.teacherName}`'),
+    ('<title>IB Physics Atlas (Student Edition) \u2014 Mr. Mohamed Gamal | International School of Egypt</title>',
+     '<title>IB Physics Atlas \u2014 Free Sample (Theme A) | Mr. Mohamed Gamal</title>'),
+]
+
+
+def rewrite_copy(s):
+    for old, new in COPY:
+        n = s.count(old)
+        if n != 1:
+            raise SystemExit(f'copy edit matched {n} times, expected 1: {old[:70]}')
+        s = s.replace(old, new, 1)
+    # the sample is meant to be findable; the locked editions are not
+    s = s.replace('<meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />\n', '', 1)
+    return s
+
+
 if __name__ == '__main__':
     before, after, report = run(sys.argv[1], sys.argv[2])
+    s = io.open(sys.argv[2], encoding='utf-8').read()
+    s, fk, ft = filter_flashcards(s)
+    s = rewrite_copy(s)
+    io.open(sys.argv[2], 'w', encoding='utf-8').write(s)
+
     for name, kept, total, saved in sorted(report):
         print(f'  {name:>3}: kept {kept}/{total:<3} (-{saved:,} bytes)')
-    print(f'\n{before:,} -> {after:,} bytes ({100*(before-after)/before:.0f}% removed)')
+    print(f'   pl: kept {fk}/{ft} flashcards')
+    print(f'\n{before:,} -> {len(s):,} bytes ({100*(before-len(s))/before:.0f}% removed)')
