@@ -157,6 +157,17 @@ COPY = [
      'const F=" \u2014 Free Sample (Theme A)";document.title=`${e.siteTitle}${F} | ${e.teacherName}`'),
     ('<title>IB Physics Atlas (Student Edition) \u2014 Mr. Mohamed Gamal | International School of Egypt</title>',
      '<title>IB Physics Atlas \u2014 Free Sample (Theme A) | Mr. Mohamed Gamal</title>'),
+    # This page is the one that gets shared, so the link preview has to
+    # describe the sample rather than the whole course.
+    ('content="IB Diploma Physics (SL & HL, First Assessment 2025) by Mr. Mohamed Gamal, '
+     'Physics Teacher at International School of Egypt: 24 handwritten-style subtopics with '
+     'story intros, ATL & ATT, 25 interactive HTML5 labs, 139 exam-style questions '
+     '(205 graded items), and annotated Data Booklet."',
+     'content="A free sample of the IB Physics Atlas by Mr. Mohamed Gamal, Physics Teacher at '
+     'the International School of Egypt \u2014 Theme A subtopics A.1 Kinematics, A.2 Forces and '
+     'Momentum and A.3 Work, Energy and Power, with handwritten-style IB notes, three '
+     'interactive HTML5 labs, exam-style questions and the annotated 2025 Data Booklet. '
+     'SL & HL, First Assessment 2025."'),
 ]
 
 
@@ -168,6 +179,14 @@ def rewrite_copy(s):
         s = s.replace(old, new, 1)
     # the sample is meant to be findable; the locked editions are not
     s = s.replace('<meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />\n', '', 1)
+
+    og = ('<meta property="og:type" content="website" />\n'
+          '    <meta property="og:title" content="IB Physics Atlas \u2014 Free Sample (Theme A)" />\n'
+          '    <meta property="og:description" content="Three IB Physics subtopics, free: '
+          'Kinematics, Forces and Momentum, and Work, Energy and Power \u2014 notes, '
+          'interactive labs and exam questions." />\n'
+          '    <title>')
+    s = s.replace('<title>', og, 1)
     return s
 
 
