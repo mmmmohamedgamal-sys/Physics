@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "mrgamalise"
+  },
+  "targets": {
+    "mrgamalise": {
+      "hosting": {
+        "atlas": [
+          "ib-physics-atlas"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Student feedback — IB Physics Atlas (Teacher)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141821'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%235B9BFF' stroke-width='4'/%3E%3Cline x1='32' y1='10' x2='32' y2='54' stroke='%23F5B942' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0b111b;--paper:#10192a;--border:#22324a;--border-strong:#324766;--ink:#e8eef6;--muted:#8496b0;--primary:#5b9bff;--ok:#34d399;--bad:#f87171;--amber:#f5b942}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 1.25rem}
+header{border-bottom:1px solid var(--border);background:var(--paper)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 0;flex-wrap:wrap}
+a{color:var(--primary)}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);margin:1.5rem 0 .5rem;letter-spacing:-.02em}
+.lede{color:var(--muted);max-width:62ch;margin:0 0 1.5rem}
+.panel{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1rem}
+h2{margin:0 0 .5rem;font-size:1.15rem}
+p{margin:.5rem 0}
+.muted{color:var(--muted);font-size:.94rem}
+.row{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+button{font:inherit;font-weight:650;cursor:pointer;min-height:48px;padding:.7rem 1.3rem;border-radius:10px;border:1px solid var(--border-strong);background:#111a29;color:var(--ink)}
+button.primary{background:var(--primary);border-color:var(--primary);color:#07101f;font-weight:750}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+#status{min-height:1.5em;color:var(--muted);margin-top:1rem}
+#status.ok{color:var(--ok)} #status.err{color:var(--bad)}
+table{width:100%;border-collapse:collapse;margin-top:1rem;font-size:.9rem}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:650;white-space:nowrap}
+td.msg{max-width:340px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;background:#111a29;border:1px solid var(--border-strong);border-radius:999px;padding:.1rem .6rem;font-size:.82rem;color:var(--muted)}
+footer{border-top:1px solid var(--border);background:var(--paper);padding:1.5rem 0;color:var(--muted);font-size:.9rem;margin-top:2rem}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <strong>IB Physics Atlas · Teacher</strong>
+  <span><a href="./index.html">Teacher Edition</a> · <a href="../index.html">Student hub</a></span>
+</div></header>
+
+<main class="wrap">
+  <h1>Student feedback</h1>
+  <p class="lede">Everything students send from the Atlas hub lands in the <span class="tag">feedback</span> collection of the <span class="tag">mrgamalise</span> Firebase project. Sign in with the Google account named as owner in the Firestore rules to read and export it.</p>
+
+  <div class="panel">
+    <h2>Sign in</h2>
+    <p class="muted">Use the same Google account you set as the owner email in <code>firestore.rules</code>. Any other account will be refused by the rules.</p>
+    <div class="row">
+      <button id="signin" type="button">Sign in with Google</button>
+      <button id="load" class="primary" type="button" disabled>Load feedback</button>
+      <button id="csv" type="button" disabled>Download as Excel (.csv)</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="panel" id="results-panel" hidden>
+    <h2>Messages <span id="count" class="tag"></span></h2>
+    <div class="scroll"><table id="results">
+      <thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Topic</th><th>Rating</th><th>Message</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</main>
+
+<footer><div class="wrap">Mr. Mohamed Gamal · Physics · International School of Egypt</div></footer>
+
+<script type="module">
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCng59ufqVcTQN-Mvbgv3_j6zfP0B1u714",
+  authDomain: "mrgamalise.firebaseapp.com",
+  projectId: "mrgamalise",
+  storageBucket: "mrgamalise.firebasestorage.app",
+  messagingSenderId: "12264682746",
+  appId: "1:12264682746:web:70c2608a133a43f6e80543"
+};
+
+const signinBtn = document.querySelector('#signin');
+const loadBtn   = document.querySelector('#load');
+const csvBtn    = document.querySelector('#csv');
+const statusEl  = document.querySelector('#status');
+const panel     = document.querySelector('#results-panel');
+const tbody     = document.querySelector('#results tbody');
+const countEl   = document.querySelector('#count');
+
+let lib = null, user = null, rows = [];
+
+function setStatus(t, kind){ statusEl.textContent = t; statusEl.className = kind || ''; }
+
+const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+Promise.all([
+  import(base + 'firebase-app.js'),
+  import(base + 'firebase-auth.js'),
+  import(base + 'firebase-firestore.js')
+]).then(([app, auth, fs]) => {
+  const a = app.initializeApp(FIREBASE_CONFIG);
+  lib = { auth, fs, authI: auth.getAuth(a), db: fs.getFirestore(a) };
+  auth.onAuthStateChanged(lib.authI, (u) => {
+    user = u;
+    loadBtn.disabled = !u;
+    signinBtn.textContent = u ? 'Sign out (' + (u.email || 'account') + ')' : 'Sign in with Google';
+    if (!u) { panel.hidden = true; csvBtn.disabled = true; rows = []; }
+  });
+}).catch(() => setStatus('Could not load Firebase. Check your internet connection.', 'err'));
+
+signinBtn.onclick = async () => {
+  if (!lib) return;
+  try {
+    if (user) await lib.auth.signOut(lib.authI);
+    else await lib.auth.signInWithPopup(lib.authI, new lib.auth.GoogleAuthProvider());
+    setStatus('');
+  } catch (e) { setStatus('Sign-in failed: ' + (e.code || e.message), 'err'); }
+};
+
+loadBtn.onclick = async () => {
+  if (!lib || !user) return;
+  loadBtn.disabled = true;
+  setStatus('Loading feedback…');
+  try {
+    const { fs, db } = lib;
+    const snap = await fs.getDocs(
+      fs.query(fs.collection(db, 'feedback'), fs.orderBy('createdAt', 'desc'), fs.limit(2000))
+    );
+    rows = [];
+    snap.forEach(d => {
+      const x = d.data();
+      rows.push({
+        date: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : (x.sent || ''),
+        name: x.name || '', email: x.email || '', topic: x.topic || '',
+        rating: x.rating || '', message: x.message || ''
+      });
+    });
+    tbody.replaceChildren();
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      for (const key of ['date','name','email','topic','rating','message']) {
+        const td = document.createElement('td');
+        if (key === 'message') td.className = 'msg';
+        td.textContent = r[key];
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    countEl.textContent = rows.length + (rows.length === 1 ? ' message' : ' messages');
+    panel.hidden = false;
+    csvBtn.disabled = rows.length === 0;
+    setStatus(rows.length ? 'Loaded ' + rows.length + '.' : 'No feedback yet.', 'ok');
+  } catch (e) {
+    setStatus('Could not load feedback: ' + (e.code || e.message) + '. Make sure you signed in with the owner email.', 'err');
+  } finally {
+    loadBtn.disabled = !user;
+  }
+};
+
+function csvCell(v){
+  let t = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;      // stop Excel treating it as a formula
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+
+csvBtn.onclick = () => {
+  const out = [['Date','Name','Email','Topic','Rating','Message']];
+  for (const r of rows) out.push([r.date, r.name, r.email, r.topic, r.rating, r.message]);
+  const csv = '\ufeff' + out.map(r => r.map(csvCell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'atlas-feedback-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  setStatus(rows.length + ' messages downloaded.', 'ok');
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Deploys the IB Physics Atlas to Firebase Hosting (site: ib-physics-atlas)
+# on every push to main that touches the ib-physics-atlas/ folder.
+#
+# One-time setup, then this runs by itself:
+#   1. firebase hosting:sites:create ib-physics-atlas      (creates the site; does not touch your existing one)
+#   2. Add a repository secret named FIREBASE_SERVICE_ACCOUNT_MRGAMALISE
+#      containing the JSON key of a service account with the
+#      "Firebase Hosting Admin" role on the mrgamalise project.
+#      Fastest way to generate it:  firebase init hosting:github
+#
+# Until that secret exists the job is skipped, so nothing fails and
+# nothing emails you.
+
+name: Deploy IB Physics Atlas
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ib-physics-atlas/**'
+      - '.github/workflows/deploy-atlas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Firebase Hosting
+    runs-on: ubuntu-latest
+    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MRGAMALISE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MRGAMALISE }}
+          projectId: mrgamalise
+          channelId: live
+          entryPoint: ./ib-physics-atlas
+          target: atlas

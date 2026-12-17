@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IB Physics Atlas — Mr. Mohamed Gamal | International School of Egypt</title>
+<meta name="description" content="IB Diploma Physics (SL &amp; HL, First Assessment 2025): 24 handwritten-style subtopics, 25 interactive HTML5 labs, 139 exam-style questions and an annotated Data Booklet. By Mr. Mohamed Gamal, Physics Teacher at the International School of Egypt.">
+<meta name="theme-color" content="#0b111b">
+<meta property="og:title" content="IB Physics Atlas — Student Edition">
+<meta property="og:description" content="24 subtopics · 25 interactive labs · 139 exam-style questions · annotated Data Booklet.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141821'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%235B9BFF' stroke-width='4'/%3E%3Cline x1='32' y1='10' x2='32' y2='54' stroke='%23F5B942' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b111b; --paper:#10192a; --subtle:#111a29;
+  --border:#22324a; --border-strong:#324766;
+  --ink:#e8eef6; --ink-soft:#c4d3ec; --muted:#8496b0;
+  --primary:#5b9bff; --primary-hover:#7fb2ff; --amber:#f5b942;
+  --ok:#34d399; --bad:#f87171; --hl:#c4b5fd;
+  --radius:14px; --maxw:1080px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f6f4ef; --paper:#fffdf6; --subtle:#edeae2;
+    --border:#e2ddd2; --border-strong:#cdc6b6;
+    --ink:#141b26; --ink-soft:#2e4268; --muted:#667285;
+    --primary:#173466; --primary-hover:#1f4587; --amber:#b5710a;
+    --ok:#059669; --bad:#dc2626; --hl:#6d28d9;
+    color-scheme:light;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow-wrap:break-word;
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 1.25rem}
+a{color:var(--primary)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--primary);outline-offset:3px;border-radius:6px
+}
+.hand{font-family:Caveat,ui-rounded,cursive;font-weight:700;letter-spacing:.3px}
+
+/* ---------- header ---------- */
+header{border-bottom:1px solid var(--border);background:var(--paper)}
+.bar{display:flex;align-items:center;gap:.75rem;padding:.9rem 0;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:.6rem;font-weight:700;text-decoration:none;color:var(--ink)}
+.mark svg{flex:none}
+.bar .who{color:var(--muted);font-size:.9rem;margin-left:auto;text-align:right}
+
+/* ---------- hero ---------- */
+.hero{padding:3rem 0 2.25rem;border-bottom:1px solid var(--border)}
+.eyebrow{
+  display:inline-block;font-family:Caveat,cursive;font-size:1.45rem;color:var(--amber);
+  margin:0 0 .35rem
+}
+h1{font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.08;margin:.1rem 0 .75rem;letter-spacing:-.02em}
+h1 .lede{color:var(--primary)}
+.sub{font-size:clamp(1rem,2.3vw,1.2rem);color:var(--ink-soft);max-width:60ch;margin:0 0 1.5rem}
+.cta-row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;justify-content:center;
+  font:inherit;font-weight:650;text-decoration:none;cursor:pointer;
+  min-height:48px;padding:.7rem 1.35rem;border-radius:10px;
+  border:1px solid var(--border-strong);background:var(--subtle);color:var(--ink);
+  transition:transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#07101f;font-weight:750}
+@media (prefers-color-scheme: light){.btn.primary{color:#fffdf6}}
+.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.note{font-size:.9rem;color:var(--muted)}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--border);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.stat{background:var(--paper);padding:1.3rem 1.25rem}
+.stat b{display:block;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.1;color:var(--primary);letter-spacing:-.02em}
+.stat span{display:block;color:var(--muted);font-size:.88rem;margin-top:.2rem}
+
+/* ---------- sections ---------- */
+section.block{padding:2.75rem 0}
+h2{font-size:clamp(1.4rem,3.4vw,1.9rem);margin:0 0 .4rem;letter-spacing:-.01em}
+.section-lede{color:var(--muted);margin:0 0 1.5rem;max-width:62ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.card{
+  background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.35rem;display:flex;flex-direction:column;gap:.5rem
+}
+.card h3{margin:0;font-size:1.08rem;display:flex;align-items:center;gap:.55rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+
+/* ---------- steps ---------- */
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:.85rem}
+ol.steps li{
+  counter-increment:s;position:relative;padding:1rem 1.1rem 1rem 3.4rem;
+  background:var(--paper);border:1px solid var(--border);border-radius:var(--radius)
+}
+ol.steps li::before{
+  content:counter(s);position:absolute;left:1.05rem;top:1rem;
+  width:1.7rem;height:1.7rem;border-radius:50%;
+  background:var(--primary);color:#07101f;font-weight:750;
+  display:grid;place-items:center;font-size:.9rem
+}
+@media (prefers-color-scheme: light){ol.steps li::before{color:#fffdf6}}
+ol.steps strong{display:block;margin-bottom:.15rem}
+ol.steps span{color:var(--muted);font-size:.94rem}
+
+/* ---------- feedback form ---------- */
+.panel{background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.wide{grid-column:1/-1}
+label{display:block;font-weight:650;margin-bottom:.3rem;font-size:.94rem}
+input,select,textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--bg);
+  border:1px solid var(--border-strong);border-radius:8px;padding:.6rem .7rem
+}
+textarea{min-height:120px;resize:vertical}
+.req{color:var(--amber)}
+#fb-status{margin:1rem 0 0;color:var(--muted);min-height:1.5em}
+#fb-status.ok{color:var(--ok)}
+#fb-status.err{color:var(--bad)}
+@media (max-width:560px){.fields{grid-template-columns:1fr}}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--border);background:var(--paper);padding:1.75rem 0;color:var(--muted);font-size:.9rem}
+footer .fwrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+
+<a class="sr" href="#main">Skip to main content</a>
+
+<header>
+  <div class="wrap bar">
+    <a class="mark" href="./">
+      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#141821"/>
+        <circle cx="32" cy="32" r="16" fill="none" stroke="#5B9BFF" stroke-width="4"/>
+        <line x1="32" y1="10" x2="32" y2="54" stroke="#F5B942" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>IB Physics Atlas</span>
+    </a>
+    <div class="who">Mr. Mohamed Gamal · Physics<br>International School of Egypt</div>
+  </div>
+</header>
+
+<main id="main">
+
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">SL &amp; HL · First Assessment 2025</p>
+      <h1>Everything for IB Physics,<br><span class="lede">in one place.</span></h1>
+      <p class="sub">Twenty-four handwritten-style subtopics with story introductions, twenty-five interactive labs you can actually play with, and a full bank of exam-style questions that mark themselves.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="./student/index.html">Open the Atlas →</a>
+        <span class="note">Works on phone, tablet and laptop. No login needed.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>24</b><span>Subtopics across Themes A–E</span></div>
+    <div class="stat"><b>25</b><span>Interactive HTML5 labs</span></div>
+    <div class="stat"><b>139</b><span>Exam-style questions</span></div>
+    <div class="stat"><b>205</b><span>Graded items</span></div>
+  </div>
+
+  <section class="block wrap">
+    <h2>What's inside</h2>
+    <p class="section-lede">Each subtopic opens with a short story, then builds to the physics, the skills and the exam technique.</p>
+    <div class="cards">
+      <div class="card">
+        <h3><span class="dot" style="background:#5b9bff"></span>Handwritten notes</h3>
+        <p>Every subtopic laid out like a well-kept notebook — derivations, worked examples and the mistakes examiners see most often.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:#34d399"></span>Interactive labs</h3>
+        <p>Twenty-five simulations built into the page. Change a variable, watch the graph move, and collect your own data.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:#f5b942"></span>Exam-style questions</h3>
+        <p>139 questions and 205 graded items with instant marking, so you find out what you actually know before the test does.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:#c4b5fd"></span>Annotated Data Booklet</h3>
+        <p>The formulas you are given, with notes on what each symbol means and when the equation is safe to use.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:#54d6c8"></span>ATL &amp; ATT</h3>
+        <p>Thinking, research, communication, social and self-management skills mapped onto the physics you are learning.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:#f79776"></span>Progress tracking</h3>
+        <p>Your reading, lab work and question scores are tracked topic by topic so you can see where the gaps are.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap">
+    <h2>How to use it</h2>
+    <p class="section-lede">Four things worth knowing before you start.</p>
+    <ol class="steps">
+      <li><strong>Bookmark this page</strong><span>Open it from the same browser each time — your progress is saved in that browser, not in an account.</span></li>
+      <li><strong>Read the story first</strong><span>Every subtopic opens with a scenario. It takes a minute and it makes the equations stick.</span></li>
+      <li><strong>Do the lab before the questions</strong><span>The simulations are there so the graphs mean something to you when they turn up in a question.</span></li>
+      <li><strong>Export your progress before you switch devices</strong><span>Use the export button in the Atlas if you move between a phone and a laptop, or if you clear your browser data.</span></li>
+    </ol>
+  </section>
+
+  <section class="block wrap">
+    <h2>Tell me how it's going</h2>
+    <p class="section-lede">Found a mistake, a question that wouldn't mark, or a topic that needs another explanation? Send it here and it reaches me directly.</p>
+    <div class="panel">
+      <form id="fb-form" novalidate>
+        <div class="fields">
+          <div>
+            <label for="fb-name">Your name <span class="req">*</span></label>
+            <input id="fb-name" name="name" required maxlength="80" autocomplete="name">
+          </div>
+          <div>
+            <label for="fb-email">Email <span class="note">(optional)</span></label>
+            <input id="fb-email" name="email" type="email" maxlength="120" autocomplete="email">
+          </div>
+          <div>
+            <label for="fb-topic">Topic</label>
+            <select id="fb-topic" name="topic">
+              <option value="General">General / the whole Atlas</option>
+              <option value="Theme A">Theme A — Space, time and motion</option>
+              <option value="Theme B">Theme B — The particulate nature of matter</option>
+              <option value="Theme C">Theme C — Wave behaviour</option>
+              <option value="Theme D">Theme D — Fields</option>
+              <option value="Theme E">Theme E — Nuclear and quantum physics</option>
+              <option value="Labs">An interactive lab</option>
+              <option value="Questions">An exam-style question</option>
+              <option value="Data Booklet">The Data Booklet</option>
+              <option value="Bug">Something is broken</option>
+            </select>
+          </div>
+          <div>
+            <label for="fb-rating">How useful is it so far?</label>
+            <select id="fb-rating" name="rating">
+              <option value="">No answer</option>
+              <option value="5">5 — Excellent</option>
+              <option value="4">4 — Good</option>
+              <option value="3">3 — Okay</option>
+              <option value="2">2 — Needs work</option>
+              <option value="1">1 — Not useful</option>
+            </select>
+          </div>
+          <div class="wide">
+            <label for="fb-message">Your message <span class="req">*</span></label>
+            <textarea id="fb-message" name="message" required maxlength="2000" placeholder="Be specific — which subtopic, which question number, what happened."></textarea>
+          </div>
+        </div>
+        <div class="cta-row" style="margin-top:1.1rem">
+          <button class="btn primary" id="fb-send" type="submit">Send to Mr. Gamal</button>
+        </div>
+        <p id="fb-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap fwrap">
+    <div>
+      <strong class="hand" style="font-size:1.3rem;color:var(--amber)">IB Physics Atlas</strong><br>
+      Mr. Mohamed Gamal · Physics Teacher · International School of Egypt
+    </div>
+    <div style="text-align:right">
+      IB Diploma Physics SL &amp; HL<br>First Assessment 2025
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCng59ufqVcTQN-Mvbgv3_j6zfP0B1u714",
+  authDomain: "mrgamalise.firebaseapp.com",
+  projectId: "mrgamalise",
+  storageBucket: "mrgamalise.firebasestorage.app",
+  messagingSenderId: "12264682746",
+  appId: "1:12264682746:web:70c2608a133a43f6e80543"
+};
+
+const form   = document.querySelector('#fb-form');
+const send   = document.querySelector('#fb-send');
+const status = document.querySelector('#fb-status');
+
+function setStatus(text, kind){
+  status.textContent = text;
+  status.className = kind || '';
+}
+
+let fbPromise = null;
+function loadFirebase(){
+  if (!fbPromise){
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    fbPromise = Promise.all([
+      import(base + 'firebase-app.js'),
+      import(base + 'firebase-firestore.js')
+    ]).then(([app, fs]) => {
+      const a = app.initializeApp(FIREBASE_CONFIG);
+      return { fs, db: fs.getFirestore(a) };
+    }).catch(e => { fbPromise = null; throw e; });
+  }
+  return fbPromise;
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const name    = form.elements.name.value.trim();
+  const message = form.elements.message.value.trim();
+  const email   = form.elements.email.value.trim();
+
+  if (!name)    { setStatus('Please add your name so I know who to reply to.', 'err'); form.elements.name.focus(); return; }
+  if (!message) { setStatus('Please write a message.', 'err'); form.elements.message.focus(); return; }
+  if (email && !form.elements.email.checkValidity()) {
+    setStatus('That email address does not look right. Leave it blank if you prefer.', 'err');
+    form.elements.email.focus(); return;
+  }
+
+  send.disabled = true;
+  setStatus('Sending…');
+
+  try {
+    const { fs, db } = await loadFirebase();
+    await fs.addDoc(fs.collection(db, 'feedback'), {
+      name, email,
+      topic:   form.elements.topic.value,
+      rating:  form.elements.rating.value,
+      message,
+      source:  'atlas-hub',
+      sent:    new Date().toISOString(),
+      createdAt: fs.serverTimestamp()
+    });
+    form.reset();
+    setStatus('Sent — thank you. I read every one of these.', 'ok');
+  } catch (e) {
+    setStatus('Could not send that (' + (e.code || e.message) + '). Check your connection and try again.', 'err');
+  } finally {
+    send.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
