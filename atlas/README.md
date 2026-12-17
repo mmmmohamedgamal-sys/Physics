@@ -57,10 +57,16 @@ changed.
 ## Student feedback
 
 The hub's form writes to the **`feedback`** collection of the `mrgamalise`
-Firestore database — the same collection and the same field names the Physics
-Studio page already uses (`name`, `email`, `topic`, `rating`, `message`,
-`createdAt`), plus `source: "atlas-hub"` so you can tell the two sites apart in
-one glance.
+Firestore database, using the **exact same eight fields** the Physics Studio
+page already writes (`name`, `topic`, `rating`, `message`, `sent`, `uid`,
+`email`, `createdAt`) — so whatever your current Firestore rules validate, they
+accept these too. Messages from the Atlas are marked in the `topic` value
+(`Atlas · Theme C`, `Atlas · Something is broken`), which keeps the schema
+identical while still telling the two sites apart at a glance.
+
+If a message can't be sent, it is kept in that browser under
+`atlas-feedback-outbox-v1` and the student is told, so nothing is silently
+lost.
 
 **No Firestore rules change is needed and none is deployed from here.** Your
 existing rules already cover this collection, and `firebase.json` declares

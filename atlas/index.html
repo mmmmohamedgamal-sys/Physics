@@ -293,6 +293,7 @@ const FIREBASE_CONFIG = {
   appId: "1:12264682746:web:70c2608a133a43f6e80543"
 };
 
+const LOCAL_KEY = 'atlas-feedback-outbox-v1';
 const form   = document.querySelector('#fb-form');
 const send   = document.querySelector('#fb-send');
 const status = document.querySelector('#fb-status');
@@ -335,20 +336,36 @@ form.addEventListener('submit', async (event) => {
   setStatus('Sending…');
 
   try {
-    const { fs, db } = await loadFirebase();
-    await fs.addDoc(fs.collection(db, 'feedback'), {
-      name, email,
-      topic:   form.elements.topic.value,
+    // Same eight fields the Physics Studio page writes, so the existing
+    // Firestore rules accept this without any change. The Atlas is marked
+    // in the topic value rather than in an extra field.
+    const entry = {
+      name,
+      topic:   'Atlas · ' + form.elements.topic.value,
       rating:  form.elements.rating.value,
       message,
-      source:  'atlas-hub',
-      sent:    new Date().toISOString(),
+      sent:    new Date().toISOString()
+    };
+
+    // Keep a local copy first, so nothing is lost if the network or the
+    // rules reject the write.
+    try {
+      const all = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+      all.push(entry);
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(all.slice(-50)));
+    } catch {}
+
+    const { fs, db } = await loadFirebase();
+    await fs.addDoc(fs.collection(db, 'feedback'), {
+      ...entry,
+      uid: null,
+      email: email || null,
       createdAt: fs.serverTimestamp()
     });
     form.reset();
     setStatus('Sent — thank you. I read every one of these.', 'ok');
   } catch (e) {
-    setStatus('Could not send that (' + (e.code || e.message) + '). Check your connection and try again.', 'err');
+    setStatus('Could not send that (' + (e.code || e.message) + '). It is saved in this browser — try again later, or tell me in class.', 'err');
   } finally {
     send.disabled = false;
   }
