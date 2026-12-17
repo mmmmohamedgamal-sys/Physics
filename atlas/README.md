@@ -18,6 +18,14 @@ no build step and nothing to run.
 | Teacher Edition — gradebook, overrides, answer keys, exports | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/` | You only |
 | Feedback reader + Excel export | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/feedback.html` | You only |
 
+### Kept out of search
+
+Every page sends `noindex, nofollow, noarchive, noimageindex` and `robots.txt`
+disallows the whole folder, so the Atlas should not turn up in Google or Bing.
+That hides it from strangers who are *searching*. It does **not** stop anyone
+who is handed the link — GitHub Pages serves every file it hosts to anyone who
+asks, with no login layer available on a free plan.
+
 **Give students the hub link.** It is the one page that explains how the Atlas
 works before they dive in, and the feedback form lives there.
 

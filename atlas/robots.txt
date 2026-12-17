@@ -1,4 +1,3 @@
+# The IB Physics Atlas is for Mr. Gamal's students, not for search engines.
 User-agent: *
-Allow: /
-Allow: /student/
-Disallow: /teacher-
+Disallow: /
