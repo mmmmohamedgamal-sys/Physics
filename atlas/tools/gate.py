@@ -99,58 +99,122 @@ button:disabled{opacity:.55;cursor:not-allowed}
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
-
   function say(t, bad) { msg.textContent = t; msg.className = bad ? 'err' : ''; }
 
-  function payload() {
-    return b64(document.getElementById('payload').textContent.trim());
+  // Phones like to capitalise the first letter and turn "-" into a long dash.
+  // Try what was typed, then a tidied-up version of it.
+  function variants(p) {
+    var tidy = p.trim().toLowerCase()
+                .replace(/[\u2010-\u2015\u2212]/g, '-')
+                .replace(/\s+/g, '');
+    return tidy === p ? [p] : [p, tidy];
   }
 
-  async function unlock(phrase, quiet) {
+  // The payload element sits after this script, so it is read on demand --
+  // not here, where it does not exist yet.
+  var payload = null, payloadError = null;
+  function getPayload() {
+    if (payload) return payload;          // cached once it has been read
+    payloadError = null;                  // never latch a failure: retry
+    try {
+      var el = document.getElementById('payload');
+      if (!el) throw new Error('payload element not parsed yet');
+      payload = b64(el.textContent.trim());
+    } catch (e) {
+      payloadError = e;
+    }
+    return payload;
+  }
+
+  async function attempt(phrase) {
     var enc = new TextEncoder();
     var base = await crypto.subtle.importKey('raw', enc.encode(phrase), 'PBKDF2', false, ['deriveKey']);
     var key = await crypto.subtle.deriveKey(
       { name: 'PBKDF2', salt: b64(SALT), iterations: ITER, hash: 'SHA-256' },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
     );
-    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(IV) }, key, payload());
-    var html = new TextDecoder().decode(plain);
-    try { localStorage.setItem(STORE, phrase); } catch (e) {}
-    document.open(); document.write(html); document.close();
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(IV) }, key, getPayload());
+  }
+
+  async function unlock(typed) {
+    getPayload();
+    if (payloadError) {
+      var e = new Error('payload'); e.kind = 'payload'; throw e;
+    }
+    var list = variants(typed), last = null;
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var plain = await attempt(list[i]);
+        var html = new TextDecoder().decode(plain);
+        try { localStorage.setItem(STORE, list[i]); } catch (e) {}
+        document.open(); document.write(html); document.close();
+        return;
+      } catch (err) { last = err; }
+    }
+    // Decryption failing with the tag check is a wrong passcode. Anything
+    // else -- out of memory, a half-downloaded page -- is not, and saying
+    // "wrong passcode" would send the reader hunting for the wrong problem.
+    var wrong = last && (last.name === 'OperationError' || last.name === 'InvalidAccessError');
+    var e2 = new Error('fail'); e2.kind = wrong ? 'wrong' : 'other'; e2.cause = last; throw e2;
+  }
+
+  function report(err) {
+    if (err.kind === 'payload') {
+      say('This page did not finish downloading. Reload it and try again.', true);
+    } else if (err.kind === 'other') {
+      say('Could not unlock on this device (' + ((err.cause && err.cause.name) || 'unknown')
+          + '). Try reloading, or a different browser.', true);
+    } else {
+      say('That passcode is not right. It is two words and a number, all lowercase, '
+          + 'joined by dashes. Check it with Mr. Gamal.', true);
+    }
   }
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var phrase = pass.value.trim();
-    if (!phrase) return;
+    var typed = pass.value;
+    if (!typed.trim()) return;
     go.disabled = true;
-    say('Unlocking…');
+    say('Unlocking\u2026 this can take a few seconds on a phone.');
     try {
-      await unlock(phrase);
+      await unlock(typed);
     } catch (err) {
       go.disabled = false;
-      say('That passcode is not right. Check it with Mr. Gamal.', true);
+      report(err);
       pass.value = '';
       pass.focus();
     }
   });
 
-  // Already unlocked on this device? Go straight in.
-  var saved = null;
-  try { saved = localStorage.getItem(STORE); } catch (e) {}
-  if (saved) {
-    say('Unlocking…');
-    unlock(saved).catch(function () {
-      try { localStorage.removeItem(STORE); } catch (e) {}
-      say('');
+  // This script is parsed before the payload element below it, so the
+  // saved-code attempt waits for the document to finish. Running it early
+  // made it fail, clear the saved code, and leave the reader stuck.
+  function resume() {
+    var saved = null;
+    try { saved = localStorage.getItem(STORE); } catch (e) {}
+    if (!saved) { pass.focus(); return; }
+    say('Unlocking\u2026');
+    unlock(saved).catch(function (err) {
+      // Only forget the saved code if it is genuinely the wrong one.
+      if (err && err.kind === 'wrong') {
+        try { localStorage.removeItem(STORE); } catch (e) {}
+        say('');
+      } else {
+        report(err);
+      }
       pass.focus();
     });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', resume);
   } else {
-    pass.focus();
+    resume();
   }
 
   if (!window.crypto || !crypto.subtle) {
-    say('This browser cannot unlock the page. Try Chrome, Safari or Firefox.', true);
+    say('This browser cannot unlock the page. It needs a secure (https) connection '
+        + 'and a current browser \u2014 try Chrome, Safari or Firefox.', true);
     go.disabled = true;
   }
 })();
