@@ -1,3 +1,6 @@
-# The IB Physics Atlas is for Mr. Gamal's students, not for search engines.
+# The full Atlas is for Mr. Gamal's students. The Theme A sample is open.
+# Note: GitHub Pages only honours robots.txt at the domain root, so the
+# real protection is the noindex meta tag on each page plus the passcode.
 User-agent: *
 Disallow: /
+Allow: /free/

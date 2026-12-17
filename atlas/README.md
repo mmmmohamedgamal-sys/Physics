@@ -14,9 +14,31 @@ no build step and nothing to run.
 | Page | URL | Who it is for |
 |---|---|---|
 | **Atlas hub** — what's inside, how to use it, feedback form | [https://mmmmohamedgamal-sys.github.io/Physics/atlas/](https://mmmmohamedgamal-sys.github.io/Physics/atlas/) | Everyone |
+| **Free sample — Theme A** (A.1–A.3, no passcode) | [https://mmmmohamedgamal-sys.github.io/Physics/atlas/free/](https://mmmmohamedgamal-sys.github.io/Physics/atlas/free/) | Anyone |
 | **Student Edition** | [https://mmmmohamedgamal-sys.github.io/Physics/atlas/student/](https://mmmmohamedgamal-sys.github.io/Physics/atlas/student/) | Students |
 | Teacher Edition — gradebook, overrides, answer keys, exports | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/` | You only |
 | Feedback reader + Excel export | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/feedback.html` | You only |
+
+### The free sample
+
+`free/` holds A.1, A.2 and A.3 only, open to anyone with no passcode. It is a
+real cut, not a hidden one: `tools/make_free.py` filters the data arrays, so
+Themes B–E, A.4 and A.5 — their notes, labs, questions and flashcards — are
+**not in that file at all**. Counts, the syllabus sidebar and the question bank
+all recompute from what is left (3 subtopics, 3 labs, 17 questions, 8
+flashcards), and the hero text points readers to you for the full Atlas.
+
+To rebuild it after updating the Student Edition:
+
+```bash
+cd atlas
+python3 tools/make_free.py /path/to/plain-student-export.html free/index.html
+```
+
+Edit `KEEP_SUBTOPICS` at the top of that script to change which subtopics are
+free. The lab *simulation code* for other topics still sits in the bundle —
+that is shared program code, not teaching content — but there is no data to
+reach it with.
 
 ### The content is encrypted
 
