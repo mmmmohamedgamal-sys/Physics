@@ -3,3 +3,7 @@ node_modules/
 *.log
 .DS_Store
 .teacherkey
+
+# Never commit a plaintext Atlas export -- run it through tools/gate.py first.
+*-plain.html
+*-export.html

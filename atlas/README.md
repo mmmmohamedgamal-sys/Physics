@@ -18,13 +18,29 @@ no build step and nothing to run.
 | Teacher Edition — gradebook, overrides, answer keys, exports | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/` | You only |
 | Feedback reader + Excel export | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/feedback.html` | You only |
 
+### The content is encrypted
+
+`student/` and `teacher-*/` are **not** plain HTML any more. Each is AES-256-GCM
+ciphertext wrapped in a small passcode page. Opening either one asks for a
+passcode; the browser derives the key with PBKDF2 (200,000 rounds) and decrypts
+in memory. Get it wrong and there is nothing readable in the file — view-source
+shows a base64 blob.
+
+The two editions use **different** passcodes, so the class code does not open
+the answer keys. Each device is asked once, then remembers.
+
+The passcodes are not written down in this repository. See `tools/README.md` for
+how to re-lock the file after an update, and how to change a passcode.
+
+What this does **not** do: a student you let in can still save their copy of the
+page. The passcode controls who gets in, not what they do afterwards.
+
 ### Kept out of search
 
 Every page sends `noindex, nofollow, noarchive, noimageindex` and `robots.txt`
 disallows the whole folder, so the Atlas should not turn up in Google or Bing.
-That hides it from strangers who are *searching*. It does **not** stop anyone
-who is handed the link — GitHub Pages serves every file it hosts to anyone who
-asks, with no login layer available on a free plan.
+That hides it from strangers who are *searching*. The passcode above is what
+stops anyone who is simply handed the link.
 
 **Give students the hub link.** It is the one page that explains how the Atlas
 works before they dive in, and the feedback form lives there.
