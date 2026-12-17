@@ -1,0 +1,122 @@
+# IB Physics Atlas — website
+
+IB Diploma Physics (SL & HL, First Assessment 2025)
+Mr. Mohamed Gamal · Physics Teacher · International School of Egypt
+
+Same setup as the Physics Studio site: **GitHub Pages serves the pages,
+Firebase handles student feedback.** Pushing to `main` publishes it — there is
+no build step and nothing to run.
+
+---
+
+## Live links
+
+| Page | URL | Who it is for |
+|---|---|---|
+| **Atlas hub** — what's inside, how to use it, feedback form | [https://mmmmohamedgamal-sys.github.io/Physics/atlas/](https://mmmmohamedgamal-sys.github.io/Physics/atlas/) | Everyone |
+| **Student Edition** | [https://mmmmohamedgamal-sys.github.io/Physics/atlas/student/](https://mmmmohamedgamal-sys.github.io/Physics/atlas/student/) | Students |
+| Teacher Edition — gradebook, overrides, answer keys, exports | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/` | You only |
+| Feedback reader + Excel export | `https://mmmmohamedgamal-sys.github.io/Physics/atlas/teacher-1e0faa4b505b/feedback.html` | You only |
+
+**Give students the hub link.** It is the one page that explains how the Atlas
+works before they dive in, and the feedback form lives there.
+
+### Why the teacher path looks like that
+
+The Teacher Edition holds answer keys and the gradebook, and GitHub Pages
+cannot keep a visitor out of a file it serves — there is no login layer to add.
+So the protection is obscurity, applied properly:
+
+- the folder name carries 12 random hex characters
+- the pages send `noindex, nofollow, noarchive`
+- `robots.txt` disallows the `/teacher-` prefix
+- **no public page links to it**
+
+Bookmark it. Don't paste it into a class group or a shared doc. If it ever
+leaks, rename the folder to a fresh random string and push — that is the reset.
+
+---
+
+## Updating the Atlas
+
+The Teacher Edition exports an updated Student Edition once you have set
+announcements, overrides and gradebook entries. To publish that export:
+
+```bash
+cp ~/Downloads/<exported-student-file>.html atlas/student/index.html
+git add -A && git commit -m "Atlas: update Student Edition" && git push
+```
+
+Students see it on their next load. GitHub Pages takes a minute or two to
+rebuild, and the HTML is served `must-revalidate`, so browsers check for a new
+version every visit but only re-download the 1.8 MB file when it has actually
+changed.
+
+---
+
+## Student feedback
+
+The hub's form writes to the **`feedback`** collection of the `mrgamalise`
+Firestore database — the same collection and the same field names the Physics
+Studio page already uses (`name`, `email`, `topic`, `rating`, `message`,
+`createdAt`), plus `source: "atlas-hub"` so you can tell the two sites apart in
+one glance.
+
+**No Firestore rules change is needed and none is deployed from here.** Your
+existing rules already cover this collection, and `firebase.json` declares
+hosting only, so nothing about your Firebase project is overwritten by this
+folder.
+
+To read it: open `teacher-1e0faa4b505b/feedback.html`, sign in with the Google account
+named as owner in your rules, then **Load feedback** and **Download as Excel**.
+Any other Google account is refused by the rules.
+
+---
+
+## Optional: also serve it from Firebase Hosting
+
+Not required — Pages already serves it. If you want the
+`ib-physics-atlas.web.app` URL as well:
+
+```bash
+cd atlas
+firebase login
+firebase hosting:sites:create ib-physics-atlas   # a NEW site; your current one is untouched
+firebase deploy --only hosting:atlas
+```
+
+`.github/workflows/deploy-atlas.yml` then keeps it in sync automatically once
+you add the `FIREBASE_SERVICE_ACCOUNT_MRGAMALISE` repository secret
+(`firebase init hosting:github` generates it). Until that secret exists the
+deploy step is skipped and the run still passes.
+
+---
+
+## Progress and privacy
+
+Both editions keep student work in that browser's `localStorage`
+(`atlas-progress-v1`, `atlas-prefs-v1`, `atlas-student-profile-v1`,
+`atlas-report-v1`). No progress data leaves a student's device unless they
+submit it, so there is nothing personal to protect server-side — and students
+must use the same browser each time. The Atlas's own export button is how they
+carry progress between a phone and a laptop.
+
+The Teacher Edition's optional **Google Apps Script Web App URL** field still
+works if you prefer one-click submission to a live Google Sheet over the
+gradebook export.
+
+---
+
+## Layout
+
+```
+atlas/
+├── index.html                 the hub + feedback form
+├── robots.txt
+├── firebase.json              optional Firebase Hosting, pinned to site "ib-physics-atlas"
+├── .firebaserc                project mrgamalise, target "atlas"
+├── student/index.html         Student Edition
+└── teacher-1e0faa4b505b/
+    ├── index.html             Teacher Edition
+    └── feedback.html          feedback reader + Excel export
+```

@@ -1,9 +1,11 @@
 {
   "hosting": {
     "site": "ib-physics-atlas",
-    "public": "public",
+    "public": ".",
     "ignore": [
       "firebase.json",
+      ".firebaserc",
+      "README.md",
       "**/.*",
       "**/node_modules/**"
     ],

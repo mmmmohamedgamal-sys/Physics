@@ -1,15 +1,18 @@
-# Deploys the IB Physics Atlas to Firebase Hosting (site: ib-physics-atlas)
-# on every push to main that touches the ib-physics-atlas/ folder.
+# Optional: also mirror the IB Physics Atlas to Firebase Hosting.
 #
-# One-time setup, then this runs by itself:
-#   1. firebase hosting:sites:create ib-physics-atlas      (creates the site; does not touch your existing one)
-#   2. Add a repository secret named FIREBASE_SERVICE_ACCOUNT_MRGAMALISE
-#      containing the JSON key of a service account with the
-#      "Firebase Hosting Admin" role on the mrgamalise project.
-#      Fastest way to generate it:  firebase init hosting:github
+# GitHub Pages already serves this repository, so the Atlas is live at
+#   https://mmmmohamedgamal-sys.github.io/Physics/atlas/
+# the moment a change is pushed. This workflow is only needed if you also
+# want it on a Firebase Hosting URL (https://ib-physics-atlas.web.app).
 #
-# Until that secret exists the job is skipped, so nothing fails and
-# nothing emails you.
+# To switch it on, once:
+#   1. cd atlas && firebase hosting:sites:create ib-physics-atlas
+#      (creates a NEW hosting site; your existing mrgamalise site is untouched)
+#   2. firebase init hosting:github   -- generates the service-account JSON and
+#      adds it as the repository secret below.
+#
+# Until that secret exists the deploy step is skipped and the run still
+# passes, so nothing fails and nothing emails you.
 
 name: Deploy IB Physics Atlas
 
@@ -17,7 +20,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'ib-physics-atlas/**'
+      - 'atlas/**'
       - '.github/workflows/deploy-atlas.yml'
   workflow_dispatch:
 
@@ -28,16 +31,28 @@ jobs:
   deploy:
     name: Firebase Hosting
     runs-on: ubuntu-latest
-    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MRGAMALISE != '' }}
+    env:
+      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MRGAMALISE }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Is the Firebase service account configured?
+        id: gate
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Firebase deploy skipped::Set the FIREBASE_SERVICE_ACCOUNT_MRGAMALISE secret to enable it. GitHub Pages is already serving the Atlas."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy to Firebase Hosting
+        if: steps.gate.outputs.configured == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MRGAMALISE }}
           projectId: mrgamalise
           channelId: live
-          entryPoint: ./ib-physics-atlas
+          entryPoint: ./atlas
           target: atlas
