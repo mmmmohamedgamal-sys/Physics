@@ -135,6 +135,77 @@ def filter_flashcards(s):
     return s[:i] + '[' + ','.join(keep) + ']' + s[j+1:], len(keep), len(els)
 
 
+# --- notes & stories: object literals keyed by subtopic, not arrays -------
+#
+# PLAN above only ever matched array literals (`name = [{`). The per-subtopic
+# notes and stories live in OBJECT literals (`name = {"B.1":{story:{...`), so
+# it walked straight past them and Themes B-E shipped inside the public
+# sample. Match them by shape, never by minified name -- those names are
+# regenerated on every build, which is what made this silent.
+
+def entries(s, i, j):
+    """Top-level "key":value pairs of the object literal s[i..j]."""
+    out, k = [], i + 1
+    while k < j:
+        while k < j and s[k] in ', \n\t': k += 1
+        if k >= j: break
+        if s[k] != '"':
+            raise ValueError('unexpected key start %r' % s[k:k+40])
+        e = k + 1
+        while s[e] != '"':
+            if s[e] == '\\': e += 2; continue
+            e += 1
+        key = s[k+1:e]
+        c = e + 1
+        while s[c] in ' \n\t': c += 1
+        if s[c] != ':':
+            raise ValueError('expected : after key %r' % key)
+        v = c + 1
+        while s[v] in ' \n\t': v += 1
+        if s[v] not in '[{':
+            raise ValueError('expected object/array value for %r' % key)
+        vend = match_bracket(s, v)
+        out.append((key, k, vend))
+        k = vend + 1
+    return out
+
+
+STORY_MAP = re.compile(r'=\s*\{"[A-E]\.\d":\{story:\{')
+
+
+def filter_story_maps(s):
+    """Drop every subtopic outside KEEP_SUBTOPICS from the notes/story maps."""
+    report, pos = [], 0
+    while True:
+        m = STORY_MAP.search(s, pos)
+        if not m:
+            break
+        i = s.index('{', m.end() - len(m.group(0)) + m.group(0).index('{'))
+        j = match_bracket(s, i)
+        els = entries(s, i, j)
+        keep = [s[a:b+1] for k, a, b in els if k in KEEP_SUBTOPICS]
+        dropped = [k for k, _, _ in els if k not in KEEP_SUBTOPICS]
+        new = '{' + ','.join(keep) + '}'
+        report.append((len(keep), len(els), dropped, (j - i + 1) - len(new)))
+        s = s[:i] + new + s[j+1:]
+        pos = i + len(new)
+    return s, report
+
+
+def assert_clean(s):
+    """Refuse to write a sample that still carries locked content.
+
+    The file got 320 KB lighter last time and still held every locked
+    subtopic, so size is not evidence. Check for the content itself.
+    """
+    leaks = sorted({m for m in re.findall(r'"([A-E]\.\d)":\{story:\{', s)
+                    if m not in KEEP_SUBTOPICS})
+    if leaks:
+        raise SystemExit('REFUSING TO WRITE: locked subtopics still present: '
+                         + ', '.join(leaks))
+    return len(re.findall(r'"([A-E]\.\d)":\{story:\{', s))
+
+
 # --- copy written for the full course, rewritten for the sample -----------
 
 COPY = [
@@ -194,10 +265,16 @@ if __name__ == '__main__':
     before, after, report = run(sys.argv[1], sys.argv[2])
     s = io.open(sys.argv[2], encoding='utf-8').read()
     s, fk, ft = filter_flashcards(s)
+    s, smap = filter_story_maps(s)
     s = rewrite_copy(s)
+    kept_subtopics = assert_clean(s)
     io.open(sys.argv[2], 'w', encoding='utf-8').write(s)
 
     for name, kept, total, saved in sorted(report):
         print(f'  {name:>3}: kept {kept}/{total:<3} (-{saved:,} bytes)')
     print(f'   pl: kept {fk}/{ft} flashcards')
+    for kept, total, dropped, saved in smap:
+        print(f'  map: kept {kept}/{total:<3} (-{saved:,} bytes)'
+              + (f'  dropped {", ".join(dropped)}' if dropped else ''))
+    print(f'  notes/story subtopics remaining: {kept_subtopics}')
     print(f'\n{before:,} -> {len(s):,} bytes ({100*(before-len(s))/before:.0f}% removed)')
