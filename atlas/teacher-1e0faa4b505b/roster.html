@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<title>Class list — IB Physics Atlas</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b111b;color:#e8eef6;padding:1.5rem;
+ font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:46rem;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 .25rem}
+.sub{color:#8496b0;font-size:.95rem;margin:0 0 1.5rem}
+.card{background:#10192a;border:1px solid #22324a;border-radius:14px;
+ padding:1.25rem;margin-bottom:1.25rem}
+h2{font-size:1.05rem;margin:0 0 .35rem}
+.hint{color:#8496b0;font-size:.88rem;margin:0 0 .9rem}
+textarea,input{width:100%;font:inherit;font-size:.95rem;color:#e8eef6;
+ background:#0b111b;border:1px solid #324766;border-radius:9px;padding:.6rem .7rem}
+textarea{min-height:6.5rem;resize:vertical;font-family:ui-monospace,monospace;font-size:.88rem}
+button{font:inherit;font-weight:700;cursor:pointer;min-height:42px;padding:0 1rem;
+ border:none;border-radius:9px;background:#5b9bff;color:#07101f}
+button.ghost{background:transparent;color:#8496b0;border:1px solid #324766;font-weight:600}
+button.danger{background:transparent;color:#f87171;border:1px solid #5a2a2a;
+ font-weight:600;min-height:32px;padding:0 .65rem;font-size:.85rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem}
+ul{list-style:none;padding:0;margin:.5rem 0 0}
+li{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+ padding:.55rem .7rem;border:1px solid #22324a;border-radius:9px;margin-bottom:.4rem;
+ font-size:.92rem;word-break:break-all}
+.msg{min-height:1.4em;font-size:.9rem;color:#8496b0;margin-top:.8rem}
+.msg.err{color:#f87171}.msg.ok{color:#4ade80}
+.warn{background:#2a1a10;border:1px solid #5a3a1a;color:#fbbf24;border-radius:9px;
+ padding:.7rem .85rem;font-size:.88rem;margin-bottom:1rem}
+.count{color:#8496b0;font-size:.88rem}
+#app{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Class list</h1>
+  <p class="sub">Who can open the full Atlas. Changes take effect the next time a student loads the page.</p>
+
+  <div class="card" id="signin">
+    <h2>Sign in</h2>
+    <p class="hint">Use the Google account you set as the teacher in the Firestore rules.</p>
+    <button id="go" type="button">Sign in with Google</button>
+    <p class="msg" id="m0"></p>
+  </div>
+
+  <div id="app">
+    <div class="card">
+      <h2>Add students</h2>
+      <p class="hint">Paste addresses — one per line, or separated by commas or spaces.
+        Capitals and stray spaces are cleaned up automatically.</p>
+      <textarea id="bulk" placeholder="aya@school.edu.eg&#10;omar@school.edu.eg"></textarea>
+      <div class="row">
+        <button id="add" type="button">Add to the list</button>
+        <button id="copy" class="ghost" type="button">Copy current list</button>
+      </div>
+      <p class="msg" id="m1"></p>
+    </div>
+
+    <div class="card">
+      <h2>On the list <span class="count" id="count"></span></h2>
+      <p class="hint">Removing someone locks them out the next time they open the Atlas.</p>
+      <ul id="list"></ul>
+      <p class="msg" id="m2"></p>
+    </div>
+
+    <div class="card">
+      <h2>Class key</h2>
+      <p class="hint">The key that unlocks the Atlas. <code>gate_auth.py</code> prints one
+        when it re-locks the file — paste it here instead of digging through the
+        Firestore console. Replacing it makes every older copy of the page stop
+        opening, so only do that when you have just re-locked.</p>
+      <div class="warn" id="kstate">Checking…</div>
+      <input id="keyin" type="text" placeholder="paste the 44-character key here"
+             autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button id="savekey" type="button">Save key</button>
+      </div>
+      <p class="msg" id="m4"></p>
+    </div>
+
+    <div class="card">
+      <h2>Emergency opening</h2>
+      <p class="hint">Lets anyone open the Atlas <strong>without signing in</strong>, for a short
+        while. Only for when sign-in is broken and a student needs the notes now.
+        It closes itself.</p>
+      <div class="warn" id="estate">Checking…</div>
+      <div class="row">
+        <button id="open15" class="ghost" type="button">Open for 15 minutes</button>
+        <button id="open60" class="ghost" type="button">Open for 60 minutes</button>
+        <button id="close" class="danger" type="button" style="min-height:42px">Close now</button>
+      </div>
+      <p class="msg" id="m3"></p>
+    </div>
+
+    <div class="row">
+      <button id="out" class="ghost" type="button">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, getDoc,
+         serverTimestamp, Timestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const CFG = {
+  apiKey: "AIzaSyCng59ufqVcTQN-Mvbgv3_j6zfP0B1u714",
+  authDomain: "mrgamalise.firebaseapp.com",
+  projectId: "mrgamalise",
+  storageBucket: "mrgamalise.firebasestorage.app",
+  messagingSenderId: "12264682746",
+  appId: "1:12264682746:web:70c2608a133a43f6e80543"
+};
+
+const app = initializeApp(CFG), auth = getAuth(app), db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const say = (el, t, k) => { $(el).textContent = t; $(el).className = 'msg' + (k ? ' ' + k : ''); };
+
+let me = null;
+
+$('go').onclick = async () => {
+  $('go').disabled = true; say('m0', 'Opening the Google window…');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { $('go').disabled = false;
+    say('m0', 'Sign-in did not work (' + (e.code || e.message) + ').', 'err'); }
+};
+$('out').onclick = () => signOut(auth).then(() => location.reload());
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) { $('signin').style.display = ''; $('app').style.display = 'none'; return; }
+  me = u.email.toLowerCase();
+  $('signin').style.display = 'none'; $('app').style.display = '';
+  await refresh(); await kstate(); await estate();
+});
+
+function clean(text) {
+  return [...new Set(text.split(/[\s,;]+/).map(s => s.trim().toLowerCase())
+    .filter(s => s.includes('@') && s.includes('.') && s.length < 200))];
+}
+
+async function refresh() {
+  try {
+    const snap = await getDocs(collection(db, 'roster'));
+    const ids = snap.docs.map(d => d.id).sort();
+    $('count').textContent = '· ' + ids.length + (ids.length === 1 ? ' student' : ' students');
+    $('list').innerHTML = '';
+    if (!ids.length) { say('m2', 'Nobody yet. Add addresses above.'); return; }
+    say('m2', '');
+    for (const id of ids) {
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = id;
+      const b = document.createElement('button');
+      b.className = 'danger'; b.textContent = 'Remove';
+      b.onclick = async () => {
+        if (!confirm('Remove ' + id + '? They lose access next time they open it.')) return;
+        b.disabled = true;
+        try { await deleteDoc(doc(db, 'roster', id)); await refresh();
+              say('m2', 'Removed ' + id, 'ok'); }
+        catch (e) { b.disabled = false; say('m2', 'Could not remove (' + e.code + ')', 'err'); }
+      };
+      li.append(s, b); $('list').append(li);
+    }
+  } catch (e) {
+    say('m2', 'Could not read the list (' + (e.code || e.message)
+      + '). If this says permission-denied, the teacher email in your Firestore '
+      + 'rules does not match ' + me + '.', 'err');
+  }
+}
+
+$('add').onclick = async () => {
+  const list = clean($('bulk').value);
+  if (!list.length) { say('m1', 'No addresses found in that text.', 'err'); return; }
+  $('add').disabled = true; say('m1', 'Adding ' + list.length + '…');
+  let ok = 0, fail = 0;
+  for (const email of list) {
+    try { await setDoc(doc(db, 'roster', email),
+            { addedAt: serverTimestamp(), addedBy: me }, { merge: true }); ok++; }
+    catch (e) { fail++; }
+  }
+  $('add').disabled = false; $('bulk').value = '';
+  say('m1', 'Added ' + ok + (fail ? ', ' + fail + ' failed' : ''), fail ? 'err' : 'ok');
+  await refresh();
+};
+
+$('copy').onclick = async () => {
+  const snap = await getDocs(collection(db, 'roster'));
+  const txt = snap.docs.map(d => d.id).sort().join('\n');
+  try { await navigator.clipboard.writeText(txt); say('m1', 'Copied.', 'ok'); }
+  catch (e) { say('m1', txt); }
+};
+
+async function kstate() {
+  try {
+    const d = await getDoc(doc(db, 'secrets', 'atlas-student'));
+    const k = d.exists() && d.data().key ? d.data().key : null;
+    $('kstate').textContent = k
+      ? '\u2713 A key is set (ends \u2026' + k.slice(-6) + '). Students on the list can open the Atlas.'
+      : '\u26a0 No key set yet \u2014 nobody can open the Atlas, including you.';
+  } catch (e) { $('kstate').textContent = 'Could not read the key (' + e.code + ')'; }
+}
+
+$('savekey').onclick = async () => {
+  const v = $('keyin').value.trim();
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(v)) {
+    say('m4', 'That does not look like a key from gate_auth.py (44 characters, ending in =).', 'err');
+    return;
+  }
+  const d = await getDoc(doc(db, 'secrets', 'atlas-student')).catch(() => null);
+  if (d && d.exists() && d.data().key && d.data().key !== v &&
+      !confirm('A key is already set. Replacing it stops the currently published '
+             + 'page from opening until you publish the newly re-locked one. Continue?')) return;
+  $('savekey').disabled = true;
+  try {
+    await setDoc(doc(db, 'secrets', 'atlas-student'),
+      { key: v, setAt: serverTimestamp(), setBy: me }, { merge: true });
+    $('keyin').value = '';
+    say('m4', 'Saved.', 'ok');
+  } catch (e) { say('m4', 'Could not save it (' + e.code + ')', 'err'); }
+  $('savekey').disabled = false;
+  await kstate();
+};
+
+async function estate() {
+  try {
+    const s = await getDoc(doc(db, 'config', 'access'));
+    const t = s.exists() && s.data().openUntil ? s.data().openUntil.toDate() : null;
+    if (t && t > new Date())
+      $('estate').textContent = '⚠ OPEN to anyone until ' + t.toLocaleTimeString()
+        + ' — no sign-in needed right now.';
+    else $('estate').textContent = '✓ Closed. Only the students on the list can open it.';
+  } catch (e) { $('estate').textContent = 'Could not read the switch (' + e.code + ')'; }
+}
+
+async function setOpen(mins) {
+  try {
+    await setDoc(doc(db, 'config', 'access'),
+      { openUntil: Timestamp.fromMillis(Date.now() + mins * 60000), setBy: me },
+      { merge: true });
+    say('m3', mins ? 'Open for ' + mins + ' minutes.' : 'Closed.', 'ok');
+  } catch (e) { say('m3', 'Could not change it (' + e.code + ')', 'err'); }
+  await estate();
+}
+$('open15').onclick = () => setOpen(15);
+$('open60').onclick = () => setOpen(60);
+$('close').onclick  = () => setOpen(0);
+</script>
+</body>
+</html>
